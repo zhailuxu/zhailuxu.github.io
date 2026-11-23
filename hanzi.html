@@ -21,6 +21,12 @@ body {
 .hdr { text-align:center; padding:20px 0 14px; }
 .hdr h1 { font-size:2rem; color:#880e4f; text-shadow:2px 2px 0 #f48fb1; letter-spacing:3px; }
 .hdr p  { font-size:.85rem; color:#aaa; margin-top:4px; }
+.char-search { display:flex; max-width:440px; margin:16px auto 0; gap:8px; }
+.char-search input { min-width:0; flex:1; border:2px solid #f3bad0; border-radius:16px; padding:11px 14px; font:inherit; font-size:1rem; background:#fffdfd; outline:none; }
+.char-search input:focus { border-color:#d14c87; box-shadow:0 0 0 3px #fce4ec; }
+.char-search button { border:0; border-radius:16px; padding:10px 18px; background:#a52b63; color:#fff; font:inherit; font-weight:bold; cursor:pointer; }
+.char-search button:hover { background:#880e4f; }
+.search-status { min-height:20px; max-width:440px; margin:7px auto 0; color:#9c4170; font-size:.8rem; text-align:left; }
 
 /* back btn */
 .back-btn {
@@ -84,6 +90,8 @@ body {
 }
 .char-cell:hover { transform:scale(1.07); box-shadow:0 5px 16px rgba(0,0,0,.15); }
 .char-cell.learned { background:rgba(200,230,201,.9); }
+.char-cell.search-hit { animation:searchHit 1.35s ease-in-out 2; outline:4px solid #ffca28; z-index:1; }
+@keyframes searchHit { 50% { transform:scale(1.14); box-shadow:0 0 0 8px rgba(255,202,40,.35); } }
 .char-cell .ch   { font-size:1.7rem; line-height:1.3; }
 .char-cell .py   { font-size:.65rem; color:#888; margin-top:3px; }
 .char-cell .tick { position:absolute; top:5px; right:6px; font-size:.7rem; color:#43a047; }
@@ -402,6 +410,11 @@ body {
     <div style="font-size:3rem">📖</div>
     <h1>趣味汉字</h1>
     <p>按一至六年级，由基础字逐步认识3000个常用汉字</p>
+    <form class="char-search" id="charSearch" role="search">
+      <input id="charSearchInput" type="search" inputmode="text" maxlength="1" autocomplete="off" placeholder="输入一个汉字，例如：幸" aria-label="搜索汉字">
+      <button type="submit">搜索</button>
+    </form>
+    <div class="search-status" id="searchStatus" aria-live="polite"></div>
   </div>
   <div class="stroke-entry">
     <button class="stroke-entry-btn" onclick="startStroke()">✏️ 笔画练习</button>
@@ -639,6 +652,7 @@ body {
         <button class="btn-guide-toggle on" id="strictOrderToggle" onclick="toggleStrictStrokeOrder()">✍️ 严格笔顺：开</button>
         <button class="btn" style="background:#7b1fa2;color:#fff;border:none;border-radius:18px;padding:8px 14px;font-size:.85rem;font-weight:bold;cursor:pointer;font-family:inherit;" onclick="showWriteHint()">💡 笔顺提示</button>
         <button class="btn-guide-toggle" id="stepToggle" onclick="toggleStepPanel()">✏️ 逐笔练习</button>
+        <button class="btn btn-gray" id="undoWriteBtn" onclick="undoWriteStroke()" disabled>↩ 撤回一笔</button>
         <button class="btn" style="background:#e91e63;color:#fff;border:none;border-radius:18px;padding:8px 14px;font-size:.85rem;font-weight:bold;cursor:pointer;font-family:inherit;" onclick="clearWrite()">🗑 清除</button>
         <button class="btn btn-gray" onclick="writeNav(1)">下一个 ▶</button>
       </div>
@@ -1224,6 +1238,10 @@ function show(id) {
   window.scrollTo(0, 0);
 }
 
+function notifySequentialPracticeComplete(practice) {
+  if (window.parent !== window) window.parent.postMessage({type:'hpx-sequential-practice-complete',practice}, '*');
+}
+
 function goHome() {
   if (location.hash) { location.hash = ''; return; }
   closeModal();
@@ -1490,6 +1508,25 @@ function clearRadicalWritingRecords() {
 // ─────────────────────────────────────────────────
 //  Home
 // ─────────────────────────────────────────────────
+function searchCharacter(event) {
+  event.preventDefault();
+  const input = document.getElementById('charSearchInput');
+  const status = document.getElementById('searchStatus');
+  const char = (input.value || '').trim().slice(0, 1);
+  if (!char) { status.textContent = '请输入一个要查找的汉字。'; input.focus(); return; }
+  const found = CHARS.find(item => item[0] === char);
+  if (!found) { status.textContent = `暂时没有收录“${char}”，请换一个汉字试试。`; return; }
+  status.textContent = `找到“${char}”，正在带你到它所在的关卡。`;
+  openLevel(found[6]);
+  requestAnimationFrame(() => {
+    const cell = [...document.querySelectorAll('#charGrid [data-char]')].find(el => el.dataset.char === char);
+    if (!cell) return;
+    cell.classList.add('search-hit');
+    cell.scrollIntoView({behavior:'smooth', block:'center'});
+    setTimeout(() => cell.classList.remove('search-hit'), 2800);
+  });
+}
+
 function renderHome() {
   const grid = document.getElementById('levelGrid');
   grid.innerHTML = '';
@@ -1540,6 +1577,7 @@ function renderLevel(id) {
   curChars.forEach((ch, i) => {
     const cell = document.createElement('div');
     cell.className = 'char-cell' + (learned.has(ch[0]) ? ' learned' : '');
+    cell.dataset.char = ch[0];
     cell.innerHTML = `
       ${learned.has(ch[0]) ? '<span class="tick">✓</span>' : ''}
       <div class="ch">${ch[0]}</div>
@@ -1904,6 +1942,7 @@ function recordHandwritePractice(char,score,completed){
   handwritePracticeRecords.set(char,record);
   saveHandwritePracticeRecords();
   renderHandwritePracticeRecords();
+  if(completed) notifySequentialPracticeComplete('hanzi-write');
 }
 
 function clearHandwritePracticeRecords(){
@@ -1930,10 +1969,17 @@ function startWrite(){
   renderHandwritePracticeRecords();
 }
 
+function startWriteFromAnchor(){
+  curLevel=1;
+  curChars=CHARS.filter(ch=>ch[6]===curLevel);
+  startWrite();
+}
+
 function startWriteForModalChar(){
   const ch=curChars[modalIdx];
   const strokeData=window.HANZI_STROKE_DATA||{};
   if(!ch) return;
+  // 从字卡进入时保留当前关卡的完整顺序，方便“下一个”继续练后面的字。
   wList=[...curChars];
   wIdx=modalIdx;
   closeModal();
@@ -1951,6 +1997,7 @@ function renderWrite(){
   document.getElementById('wSub').textContent=ch[3]+(ch[4]?'  ·  例：'+ch[4]:'');
   document.getElementById('wResult').textContent='';
   document.getElementById('wResult').className='write-result';
+  document.getElementById('wResult').style.color='';
   updateStrictOrderControl();
   drawGuide(ch[0]);
   clearWrite();
@@ -2013,12 +2060,34 @@ function clearWrite(){
   clearTimeout(_hintTimer);
   const canvas=document.getElementById('writeCanvas');
   canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  writeStrokeHistory=[];
+  updateUndoWriteButton();
   strictStrokeIndex=0;
   updateStrictOrderStatus();
   document.getElementById('wResult').textContent='';
   document.getElementById('wResult').className='write-result';
+  document.getElementById('wResult').style.color='';
   const stage=document.getElementById('hwHintStage');
   if(stage){ stage.style.display='none'; stage.innerHTML=''; }
+}
+
+// 每完成一笔就保留当时画布的快照；撤回时恢复到这一笔之前，避免只能整张清除。
+let writeStrokeHistory=[];
+function updateUndoWriteButton(){
+  const button=document.getElementById('undoWriteBtn');
+  if(button) button.disabled=!writeStrokeHistory.length;
+}
+function undoWriteStroke(){
+  const snapshot=writeStrokeHistory.pop();
+  if(!snapshot){ showToast('还没有可撤回的笔画'); return; }
+  const canvas=document.getElementById('writeCanvas');
+  canvas.getContext('2d').putImageData(snapshot.image,0,0);
+  strictStrokeIndex=snapshot.strictStrokeIndex;
+  updateStrictOrderStatus();
+  document.getElementById('wResult').textContent='';
+  document.getElementById('wResult').className='write-result';
+  updateUndoWriteButton();
+  showToast('已撤回最近一笔');
 }
 
 function toggleGuide(){
@@ -2336,7 +2405,7 @@ function verifyStrictStroke(points){
 function initWriteCanvas(){
   const canvas=document.getElementById('writeCanvas');
   if(!canvas) return;
-  let isWriting=false, activeStroke=[], beforeStroke=null;
+  let isWriting=false, activeStroke=[], beforeStroke=null, beforeStrictStrokeIndex=0;
   function xy(e){
     const r=canvas.getBoundingClientRect();
     const scaleX=canvas.width/r.width, scaleY=canvas.height/r.height;
@@ -2349,7 +2418,8 @@ function initWriteCanvas(){
     const [x,y]=xy(e);
     const ctx=canvas.getContext('2d');
     activeStroke=[[x,y]];
-    beforeStroke=strictStrokeOrder?ctx.getImageData(0,0,canvas.width,canvas.height):null;
+    beforeStroke=ctx.getImageData(0,0,canvas.width,canvas.height);
+    beforeStrictStrokeIndex=strictStrokeIndex;
     ctx.strokeStyle='#1a237e';ctx.lineWidth=18;ctx.lineCap='round';ctx.lineJoin='round';
     ctx.beginPath();ctx.moveTo(x,y);
   });
@@ -2382,11 +2452,14 @@ function initWriteCanvas(){
         return;
       }
     }
+    // 仅将成功完成的笔画加入历史；严格笔顺中被判错的笔画已在上方恢复，不可撤回。
+    if(beforeStroke) writeStrokeHistory.push({image:beforeStroke,strictStrokeIndex:beforeStrictStrokeIndex});
+    updateUndoWriteButton();
     try{checkMatch();}catch(err){}
   });
   canvas.addEventListener('pointercancel',()=>{
     isWriting=false;
-    if(strictStrokeOrder&&beforeStroke) canvas.getContext('2d').putImageData(beforeStroke,0,0);
+    if(beforeStroke) canvas.getContext('2d').putImageData(beforeStroke,0,0);
   });
 }
 
@@ -2673,6 +2746,7 @@ function recordStrokePractice(score,completed){
   strokePracticeRecords.set(curStroke,record);
   saveStrokePracticeRecords();
   renderStrokePracticeRecords();
+  if(completed) notifySequentialPracticeComplete('hanzi-stroke');
 }
 
 function clearStrokePracticeRecords(){
@@ -2889,10 +2963,12 @@ function initStrokeCanvas(){
 // ─────────────────────────────────────────────────
 //  Init
 // ─────────────────────────────────────────────────
+document.getElementById('charSearch').addEventListener('submit', searchCharacter);
 renderHome();
 function openFromAnchor(){
   const anchor=location.hash.toLowerCase();
   if(anchor==='#stroke'||anchor==='#pgstroke') startStroke(true);
+  else if(anchor==='#write'||anchor==='#handwrite') startWriteFromAnchor();
   else if(anchor==='#radical'||anchor==='#pgradical') startRadicals(true);
   else { closeModal(); renderHome(); show('pgHome'); }
 }
