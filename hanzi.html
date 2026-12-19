@@ -27,6 +27,30 @@ body {
 .char-search button { border:0; border-radius:16px; padding:10px 18px; background:#a52b63; color:#fff; font:inherit; font-weight:bold; cursor:pointer; }
 .char-search button:hover { background:#880e4f; }
 .search-status { min-height:20px; max-width:440px; margin:7px auto 0; color:#9c4170; font-size:.8rem; text-align:left; }
+.home-tabs { display:flex; gap:4px; max-width:440px; margin:0 auto 14px; padding:4px; background:#f8dce9; border-radius:18px; }
+.home-tab { flex:1; min-height:44px; border:0; border-radius:14px; background:transparent; color:#763458; font:inherit; font-weight:bold; cursor:pointer; }
+.home-tab[aria-selected="true"] { background:#fff; color:#880e4f; box-shadow:0 2px 6px #7b19451a; }
+.pick-wrap { max-width:860px; margin:0 auto; }
+.pick-filters, .pick-actions, .pick-pager { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.pick-filters { margin:12px 0 10px; }
+.pick-filters input, .pick-filters select { min-height:44px; min-width:0; border:1px solid #dba5be; border-radius:12px; background:#fff; color:#59243f; padding:8px 12px; font:inherit; }
+.pick-filters input { flex:1; }
+.pick-selection { position:sticky; top:0; z-index:2; padding:12px; border:1px solid #ebc2d6; border-radius:16px; background:#fff8fc; }
+.pick-count { margin-right:auto; color:#763458; font-weight:bold; }
+.pick-actions .btn, .pick-pager .btn { min-height:44px; }
+.pick-wrap button:disabled { opacity:.48; cursor:default; }
+.pick-chips { display:flex; flex-wrap:wrap; gap:6px; max-height:92px; overflow:auto; }
+.pick-chips:not(:empty) { margin-top:8px; }
+.pick-chip { min-width:44px; min-height:40px; border:1px solid #e6b3cd; border-radius:12px; background:#fff; color:#76234e; padding:4px 8px; font:inherit; cursor:pointer; }
+.pick-pager { justify-content:center; margin:0 0 10px; color:#763458; }
+.pick-pager[hidden] { display:none; }
+.pick-cell { border:2px solid transparent; color:#49203a; font:inherit; }
+.pick-cell[aria-pressed="true"] { border-color:#a52b63; background:#ffe7f1; }
+.pick-cell[aria-pressed="true"]::after { content:'✓'; position:absolute; top:2px; right:4px; color:#8c2357; font-size:.78rem; }
+.pick-empty { padding:14px 0; color:#763458; }
+@media(max-width:480px) {
+  .pick-wrap .char-grid { grid-template-columns:repeat(auto-fill,minmax(56px,1fr)); gap:6px; }
+}
 
 /* back btn */
 .back-btn {
@@ -278,6 +302,9 @@ body {
 .handwrite-record{max-width:640px;margin:0 auto 20px;padding:16px;border:1.5px solid #ead8f0;border-radius:20px;background:rgba(255,255,255,.84);box-shadow:0 4px 14px rgba(106,27,154,.08);}
 .handwrite-record-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px;}
 .handwrite-record h2{font-size:1rem;color:#6a1b9a;}
+.handwrite-child-picker{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 10px;color:#6a1b9a;font-size:.82rem;font-weight:bold;}
+.handwrite-child-picker label{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border:1px solid #e5c9ed;border-radius:12px;background:#fffafc;cursor:pointer;}
+.handwrite-child-picker input{accent-color:#6a1b9a;}
 .handwrite-record-summary{font-size:.82rem;line-height:1.6;color:#666;}
 .handwrite-record-summary b{color:#4a148c;}
 .handwrite-record-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;max-height:260px;overflow:auto;padding-right:2px;}
@@ -290,6 +317,7 @@ body {
 .handwrite-record-clear{border:1.5px solid #ce93d8;border-radius:14px;background:#fff;color:#6a1b9a;padding:6px 10px;font:700 .78rem inherit;cursor:pointer;}
 .handwrite-record-clear:hover{background:#f7ecfb;}
 .step-panel{display:none;}
+#stepNextBtn[aria-disabled="true"]{opacity:.55;cursor:default;}
 /* guideCanvas / stepGuideCanvas 在正常流中撑起容器高度，其余层绝对定位叠在上方 */
 .write-canvas-wrap{position:relative;margin:0 auto;max-width:280px;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.13);}
 #guideCanvas,#stepGuideCanvas{display:block;width:100%;height:auto;}
@@ -410,19 +438,50 @@ body {
     <div style="font-size:3rem">📖</div>
     <h1>趣味汉字</h1>
     <p>按一至六年级，由基础字逐步认识3000个常用汉字</p>
-    <form class="char-search" id="charSearch" role="search">
-      <input id="charSearchInput" type="search" inputmode="text" maxlength="1" autocomplete="off" placeholder="输入一个汉字，例如：幸" aria-label="搜索汉字">
-      <button type="submit">搜索</button>
-    </form>
-    <div class="search-status" id="searchStatus" aria-live="polite"></div>
   </div>
-  <div class="stroke-entry">
-    <button class="stroke-entry-btn" onclick="startStroke()">✏️ 笔画练习</button>
-    <button class="radical-entry-btn" onclick="startRadicals()">🧩 偏旁学习</button>
+  <div class="home-tabs" role="tablist" aria-label="汉字学习方式">
+    <button type="button" class="home-tab" id="levelTab" role="tab" aria-selected="true" aria-controls="levelPanel">年级字库</button>
+    <button type="button" class="home-tab" id="pickTab" role="tab" aria-selected="false" aria-controls="pickPanel" tabindex="-1">选字练写</button>
   </div>
-  <div class="level-grid" id="levelGrid"></div>
-  <div style="text-align:center;margin-top:20px;color:#bbb;font-size:.78rem">
-    进度自动保存 · 当前版本收录 <span id="totalCount"></span> 个常用字
+  <div id="levelPanel" role="tabpanel" aria-labelledby="levelTab">
+    <div class="hdr" style="padding:0 0 14px">
+      <form class="char-search" id="charSearch" role="search">
+        <input id="charSearchInput" type="search" inputmode="text" maxlength="1" autocomplete="off" placeholder="输入一个汉字，例如：幸" aria-label="搜索汉字">
+        <button type="submit">搜索</button>
+      </form>
+      <div class="search-status" id="searchStatus" aria-live="polite"></div>
+    </div>
+    <div class="stroke-entry">
+      <button class="stroke-entry-btn" onclick="startStroke()">✏️ 笔画练习</button>
+      <button class="radical-entry-btn" onclick="startRadicals()">🧩 偏旁学习</button>
+    </div>
+    <div class="level-grid" id="levelGrid"></div>
+    <div style="text-align:center;margin-top:20px;color:#bbb;font-size:.78rem">
+      进度自动保存 · 当前版本收录 <span id="totalCount"></span> 个汉字
+    </div>
+  </div>
+  <div id="pickPanel" class="pick-wrap" role="tabpanel" aria-labelledby="pickTab" hidden>
+    <div class="pick-selection">
+      <div class="pick-actions">
+        <span class="pick-count" id="pickCount" aria-live="polite">已选 0 个字</span>
+        <button type="button" class="btn btn-gray" id="pickClear" disabled>清空</button>
+        <button type="button" class="btn btn-purple" id="pickStart" disabled>✍️ 开始练写</button>
+      </div>
+      <div class="pick-chips" id="pickChips" role="group" aria-label="已选汉字"></div>
+    </div>
+    <div class="pick-filters">
+      <input id="pickSearch" type="search" autocomplete="off" placeholder="查找汉字，例如：翟" aria-label="查找要练写的汉字">
+      <select id="pickGrade" aria-label="按年级筛选">
+        <option value="">全部年级</option>
+      </select>
+    </div>
+    <div class="pick-pager" id="pickPager" hidden>
+      <button type="button" class="btn btn-gray" id="pickPrev">上一页</button>
+      <span id="pickPageStatus" aria-live="polite"></span>
+      <button type="button" class="btn btn-gray" id="pickNext">下一页</button>
+    </div>
+    <p class="pick-empty" id="pickEmpty" role="status" hidden>没有找到符合条件的汉字。</p>
+    <div class="char-grid" id="pickGrid" role="group" aria-label="可选汉字"></div>
   </div>
 </div>
 
@@ -618,7 +677,7 @@ body {
 
 <!-- ══ Page: Write ══ -->
 <div id="pgWrite" class="page">
-  <button class="back-btn" onclick="goLevel()">← 返回</button>
+  <button class="back-btn" id="writeBack" onclick="goBackFromWrite()">← 返回</button>
   <div class="write-wrap">
     <div class="write-prog" id="wProg"></div>
     <div class="write-title" id="wTitle"></div>
@@ -630,10 +689,10 @@ body {
         <canvas id="stepGuideCanvas" width="280" height="280"></canvas>
         <div id="hwStepStage" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;"></div>
       </div>
-      <div class="write-hint" id="stepLabel">点击"下一笔"开始</div>
+      <div class="write-hint" id="stepLabel" aria-live="polite">点击“下一笔”开始</div>
       <div class="write-btns">
         <button class="btn btn-gray" onclick="stepReset()">↺ 重来</button>
-        <button class="btn" style="background:#7b1fa2;color:#fff;border:none;border-radius:18px;padding:9px 20px;font-size:.9rem;font-weight:bold;cursor:pointer;font-family:inherit;" onclick="stepNext()">下一笔 ▶</button>
+        <button class="btn" id="stepNextBtn" style="background:#7b1fa2;color:#fff;border:none;border-radius:18px;padding:9px 20px;font-size:.9rem;font-weight:bold;cursor:pointer;font-family:inherit;" onclick="stepNext()">下一笔 ▶</button>
       </div>
     </div>
     <div class="write-panel-col">
@@ -662,6 +721,11 @@ body {
     <div class="handwrite-record-head">
       <h2 id="handwriteRecordTitle">📋 手写练习记录</h2>
       <button type="button" class="handwrite-record-clear" onclick="clearHandwritePracticeRecords()">🧹 清除记录</button>
+    </div>
+    <div class="handwrite-child-picker" aria-label="选择当前练习记录的小朋友">
+      <span>当前记录：</span>
+      <label><input type="checkbox" id="handwriteChildA" onchange="selectHandwriteChild('child-a')"> 小朋友 A</label>
+      <label><input type="checkbox" id="handwriteChildB" onchange="selectHandwriteChild('child-b')"> 小朋友 B</label>
     </div>
     <p class="handwrite-record-summary" id="handwriteRecordSummary" aria-live="polite"></p>
     <div class="handwrite-record-list" id="handwriteRecordList"></div>
@@ -1131,6 +1195,9 @@ const CHARS = learningOrder.map(([char, pinyin, strokes, rank], index) => {
   ];
 });
 
+// 补充字放在六年级末尾。
+CHARS.push(['翟', 'zhái / dí', 14, '姓氏通常读 zhái。读 dí 时，可指长尾山雉。', '翟同学', '这里的“翟”是姓，读 zhái。部首是羽，上羽下隹。', 6, null]);
+
 // ─────────────────────────────────────────────────
 //  Level configuration
 // ─────────────────────────────────────────────────
@@ -1246,6 +1313,7 @@ function goHome() {
   if (location.hash) { location.hash = ''; return; }
   closeModal();
   renderHome();
+  showHomeTab('levelTab');
   show('pgHome');
 }
 
@@ -1552,6 +1620,122 @@ function renderHome() {
     card.onclick = () => openLevel(lv.id);
     grid.appendChild(card);
   });
+}
+
+// ─────────────────────────────────────────────────
+//  Home tabs and handwrite selection
+// ─────────────────────────────────────────────────
+const pickedWriteChars = new Map();
+const PICK_PAGE_SIZE = 72;
+let pickPage = 0;
+
+function showHomeTab(id) {
+  for (const tab of document.querySelectorAll('.home-tab')) {
+    const active = tab.id === id;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+  if (id === 'pickTab') {
+    renderPickGrid();
+    renderPickedChars();
+  }
+}
+
+function renderPickGrid() {
+  const query = document.getElementById('pickSearch').value.trim();
+  const grade = Number(document.getElementById('pickGrade').value);
+  const matches = CHARS.filter(ch =>
+    (!grade || ch[6] === grade) && (!query || query.includes(ch[0]))
+  );
+  const pages = Math.ceil(matches.length / PICK_PAGE_SIZE);
+  const start = pickPage * PICK_PAGE_SIZE;
+  const grid = document.getElementById('pickGrid');
+  grid.replaceChildren();
+  for (const ch of matches.slice(start, start + PICK_PAGE_SIZE)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'char-cell pick-cell';
+    button.dataset.char = ch[0];
+    button.setAttribute('aria-pressed', String(pickedWriteChars.has(ch[0])));
+    button.innerHTML = `<span class="ch">${ch[0]}</span><br><span class="py">${ch[1]}</span>`;
+    button.onclick = () => {
+      const selected = !pickedWriteChars.delete(ch[0]);
+      if (selected) pickedWriteChars.set(ch[0], ch);
+      button.setAttribute('aria-pressed', String(selected));
+      renderPickedChars();
+    };
+    grid.appendChild(button);
+  }
+  document.getElementById('pickPager').hidden = !pages;
+  document.getElementById('pickEmpty').hidden = Boolean(pages);
+  document.getElementById('pickPageStatus').textContent = `第 ${pickPage + 1} / ${pages} 页 · 共 ${matches.length} 字`;
+  document.getElementById('pickPrev').disabled = pickPage === 0;
+  document.getElementById('pickNext').disabled = pickPage + 1 >= pages;
+}
+
+function renderPickedChars(focusIndex) {
+  const chips = document.getElementById('pickChips');
+  chips.replaceChildren();
+  for (const char of pickedWriteChars.keys()) {
+    const index = chips.childElementCount;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pick-chip';
+    button.textContent = `${char} ×`;
+    button.setAttribute('aria-label', `移除${char}`);
+    button.onclick = () => {
+      pickedWriteChars.delete(char);
+      document.querySelector(`#pickGrid [data-char="${char}"]`)?.setAttribute('aria-pressed', 'false');
+      renderPickedChars(index);
+    };
+    chips.appendChild(button);
+  }
+  const count = pickedWriteChars.size;
+  document.getElementById('pickCount').textContent = `已选 ${count} 个字`;
+  document.getElementById('pickClear').disabled = !count;
+  document.getElementById('pickStart').disabled = !count;
+  if (focusIndex !== undefined) {
+    (chips.children[focusIndex] || chips.lastElementChild || document.getElementById('pickSearch')).focus();
+  }
+}
+
+function initWritePicker() {
+  const tabs = [...document.querySelectorAll('.home-tab')];
+  tabs.forEach((tab, index) => {
+    tab.onclick = () => showHomeTab(tab.id);
+    tab.onkeydown = event => {
+      const target = {ArrowLeft: tabs[1 - index], ArrowRight: tabs[1 - index], Home: tabs[0], End: tabs[1]}[event.key];
+      if (!target) return;
+      event.preventDefault();
+      showHomeTab(target.id);
+      target.focus();
+    };
+  });
+  const grade = document.getElementById('pickGrade');
+  LEVELS.forEach(level => grade.add(new Option(level.name, level.id)));
+  const resetPage = () => {
+    pickPage = 0;
+    renderPickGrid();
+  };
+  document.getElementById('pickSearch').addEventListener('input', resetPage);
+  grade.addEventListener('change', resetPage);
+  document.getElementById('pickPrev').onclick = () => {
+    pickPage--;
+    renderPickGrid();
+  };
+  document.getElementById('pickNext').onclick = () => {
+    pickPage++;
+    renderPickGrid();
+  };
+  document.getElementById('pickClear').onclick = () => {
+    pickedWriteChars.clear();
+    renderPickedChars(0);
+    renderPickGrid();
+  };
+  document.getElementById('pickStart').onclick = () => {
+    if (pickedWriteChars.size) openWritePractice([...pickedWriteChars.values()], 0, true);
+  };
 }
 
 // ─────────────────────────────────────────────────
@@ -1877,16 +2061,40 @@ function showQuizDone() {
 // ─────────────────────────────────────────────────
 //  Write Practice
 // ─────────────────────────────────────────────────
-let wList=[], wIdx=0, wGuideOn=true;
+let wList=[], wIdx=0, wGuideOn=true, wFromPicker=false;
 let _hintTimer=null, _writeInited=false;
 let strictStrokeOrder=true, strictStrokeIndex=0;
 // 手写记录仅保存于当前浏览器，不上传，也不与其他设备同步。
-const HANDWRITE_RECORD_STORAGE_KEY='hpx-hanzi-handwrite-practice-v1';
-const handwritePracticeRecords=loadHandwritePracticeRecords();
+const HANDWRITE_RECORD_STORAGE_KEY='hpx-hanzi-handwrite-practice-v2';
+const LEGACY_HANDWRITE_RECORD_STORAGE_KEY='hpx-hanzi-handwrite-practice-v1';
+const HANDWRITE_CHILDREN={
+  'child-a':'小朋友 A',
+  'child-b':'小朋友 B'
+};
+const HANDWRITE_ACTIVE_CHILD_STORAGE_KEY='hpx-hanzi-handwrite-active-child';
+let activeHandwriteChild=loadActiveHandwriteChild();
+let handwritePracticeRecords=loadHandwritePracticeRecords(activeHandwriteChild);
 
-function loadHandwritePracticeRecords(){
+function loadActiveHandwriteChild(){
   try{
-    const saved=JSON.parse(localStorage.getItem(HANDWRITE_RECORD_STORAGE_KEY)||'[]');
+    const saved=localStorage.getItem(HANDWRITE_ACTIVE_CHILD_STORAGE_KEY);
+    return HANDWRITE_CHILDREN[saved]?saved:'child-a';
+  }catch(err){ return 'child-a'; }
+}
+
+function readHandwriteRecordEntries(child){
+  try{
+    const saved=JSON.parse(localStorage.getItem(HANDWRITE_RECORD_STORAGE_KEY)||'{}');
+    if(Array.isArray(saved&&saved[child])) return saved[child];
+    // 升级前的单人记录保留给小朋友 A，不会丢失。
+    if(child==='child-a') return JSON.parse(localStorage.getItem(LEGACY_HANDWRITE_RECORD_STORAGE_KEY)||'[]');
+  }catch(err){}
+  return [];
+}
+
+function loadHandwritePracticeRecords(child){
+  try{
+    const saved=readHandwriteRecordEntries(child);
     if(!Array.isArray(saved)) return new Map();
     return new Map(saved.filter(([char,record])=>
       typeof char==='string'&&char.length===1&&record&&
@@ -1902,7 +2110,31 @@ function loadHandwritePracticeRecords(){
 }
 
 function saveHandwritePracticeRecords(){
-  try{ localStorage.setItem(HANDWRITE_RECORD_STORAGE_KEY,JSON.stringify([...handwritePracticeRecords])); }catch(err){}
+  try{
+    const saved=JSON.parse(localStorage.getItem(HANDWRITE_RECORD_STORAGE_KEY)||'{}');
+    const records=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};
+    records[activeHandwriteChild]=[...handwritePracticeRecords];
+    localStorage.setItem(HANDWRITE_RECORD_STORAGE_KEY,JSON.stringify(records));
+  }catch(err){}
+}
+
+function updateHandwriteChildPicker(){
+  const title=document.getElementById('handwriteRecordTitle');
+  if(title) title.textContent=`📋 ${HANDWRITE_CHILDREN[activeHandwriteChild]} 的手写练习记录`;
+  Object.keys(HANDWRITE_CHILDREN).forEach(child=>{
+    const input=document.getElementById(child==='child-a'?'handwriteChildA':'handwriteChildB');
+    if(input) input.checked=child===activeHandwriteChild;
+  });
+}
+
+function selectHandwriteChild(child){
+  if(!HANDWRITE_CHILDREN[child]) return;
+  activeHandwriteChild=child;
+  try{ localStorage.setItem(HANDWRITE_ACTIVE_CHILD_STORAGE_KEY,child); }catch(err){}
+  handwritePracticeRecords=loadHandwritePracticeRecords(child);
+  updateHandwriteChildPicker();
+  renderHandwritePracticeRecords();
+  showToast(`已切换到${HANDWRITE_CHILDREN[child]}的练习记录`);
 }
 
 function renderHandwritePracticeRecords(){
@@ -1910,10 +2142,11 @@ function renderHandwritePracticeRecords(){
   const list=document.getElementById('handwriteRecordList');
   if(!summary||!list) return;
   const records=[...handwritePracticeRecords.entries()];
+  updateHandwriteChildPicker();
   const practiced=records.length;
   const completed=records.filter(([,record])=>record.completed).length;
   const completion=practiced?Math.round(completed/practiced*100):0;
-  summary.innerHTML=`累计已练 <b>${practiced}</b> 个字，已完成 <b>${completed}</b> 个，练过字完成度 <b>${completion}%</b>。记录保存在本浏览器。`;
+  summary.innerHTML=`${HANDWRITE_CHILDREN[activeHandwriteChild]}累计已练 <b>${practiced}</b> 个字，已完成 <b>${completed}</b> 个，练过字完成度 <b>${completion}%</b>。记录保存在本浏览器。`;
   list.replaceChildren();
   if(!practiced){
     const empty=document.createElement('div');
@@ -1947,26 +2180,22 @@ function recordHandwritePractice(char,score,completed){
 
 function clearHandwritePracticeRecords(){
   handwritePracticeRecords.clear();
-  try{ localStorage.removeItem(HANDWRITE_RECORD_STORAGE_KEY); }catch(err){}
+  saveHandwritePracticeRecords();
   renderHandwritePracticeRecords();
-  showToast('已清除浏览器中的手写练习记录');
+  showToast(`已清除${HANDWRITE_CHILDREN[activeHandwriteChild]}的手写练习记录`);
 }
 
 function startWrite(){
   const strokeData=window.HANZI_STROKE_DATA||{};
-  wList=curChars.filter(ch=>strokeData[ch[0]]);
-  if(!wList.length){
+  const chars=curChars.filter(ch=>strokeData[ch[0]]);
+  if(!chars.length){
     showToast('这一关的笔顺动画数据正在补充，请先用字卡或测验学习。');
     return;
   }
-  if(wList.length<curChars.length){
-    showToast(`本关有 ${wList.length} 个字支持笔顺动画，其余字可先用字卡学习。`);
+  if(chars.length<curChars.length){
+    showToast(`本关有 ${chars.length} 个字支持笔顺动画，其余字可先用字卡学习。`);
   }
-  wIdx=0;
-  renderWrite();
-  show('pgWrite');
-  if(!_writeInited){ _writeInited=true; initWriteCanvas(); }
-  renderHandwritePracticeRecords();
+  openWritePractice(chars);
 }
 
 function startWriteFromAnchor(){
@@ -1980,14 +2209,32 @@ function startWriteForModalChar(){
   const strokeData=window.HANZI_STROKE_DATA||{};
   if(!ch) return;
   // 从字卡进入时保留当前关卡的完整顺序，方便“下一个”继续练后面的字。
-  wList=[...curChars];
-  wIdx=modalIdx;
   closeModal();
+  openWritePractice([...curChars], modalIdx);
+  if(!strokeData[ch[0]]) showToast('这个字的笔顺数据正在补充，可以先在田字格里自由描写。');
+}
+
+function openWritePractice(chars, index=0, fromPicker=false){
+  wList=chars;
+  wIdx=index;
+  wFromPicker=fromPicker;
+  const back=document.getElementById('writeBack');
+  back.textContent=fromPicker?'← 返回选字':'← 返回';
   renderWrite();
   show('pgWrite');
   if(!_writeInited){ _writeInited=true; initWriteCanvas(); }
   renderHandwritePracticeRecords();
-  if(!strokeData[ch[0]]) showToast('这个字的笔顺数据正在补充，可以先在田字格里自由描写。');
+  if(fromPicker) back.focus();
+}
+
+function goBackFromWrite(){
+  if(wFromPicker){
+    showHomeTab('pickTab');
+    show('pgHome');
+    document.getElementById('pickStart').focus();
+  } else {
+    goLevel();
+  }
 }
 
 function renderWrite(){
@@ -2177,10 +2424,9 @@ function showWriteHint(){
 }
 
 // ─────────────────────────────────────────────────
-//  一笔笔跟着练：右侧新画布，点一下"下一笔"才画出一笔，
-//  之前画过的笔画会保留在画面上（累积展示），解决"动画看一遍记不住"的问题
+//  左侧逐笔示范保留已画完的笔画。
 // ─────────────────────────────────────────────────
-let _hwStep=null, stepIdx=0, stepTotal=0, stepChar=null;
+let _hwStep=null, stepIdx=0, stepTotal=0, stepChar=null, stepAnimating=false;
 
 function stepGridDraw(){
   const canvas=document.getElementById('stepGuideCanvas');
@@ -2204,44 +2450,64 @@ function stepGridDraw(){
 }
 
 function initStepChar(char){
+  _hwStep=null;
   stepChar=char;
   stepIdx=0;
+  stepAnimating=false;
   stepGridDraw();
   const stage=document.getElementById('hwStepStage');
   const data=window.HANZI_STROKE_DATA&&window.HANZI_STROKE_DATA[char];
   stepTotal=data?data.strokes.length:0;
-  updateStepLabel();
-  if(!stage) return;
-  stage.innerHTML='';
-  try{
-    _hwStep=HanziWriter.create(stage,char,{
-      ...HW_BOX,
-      showCharacter:false,
-      showOutline:true,
-      strokeColor:'#1a237e',
-      outlineColor:'#e4c8f0',
-      charDataLoader:hwLoadCharData,
-      onLoadCharDataError:()=>{ stage.innerHTML=''; }
-    });
-  }catch(e){
-    _hwStep=null;
+  if(stage){
+    stage.replaceChildren();
+    if(data){
+      try{
+        _hwStep=HanziWriter.create(stage,char,{
+          ...HW_BOX,
+          showCharacter:false,
+          showOutline:true,
+          strokeColor:'#1a237e',
+          outlineColor:'#e4c8f0',
+          charDataLoader:hwLoadCharData,
+        });
+      }catch(e){
+        stage.replaceChildren();
+      }
+    }
   }
+  updateStepLabel();
 }
 
 function updateStepLabel(){
   const el=document.getElementById('stepLabel');
-  if(!el) return;
+  const button=document.getElementById('stepNextBtn');
+  button.setAttribute('aria-disabled',String(!_hwStep||stepAnimating||stepIdx>=stepTotal));
   if(!stepTotal) el.textContent='这个字的逐笔动画正在补充';
+  else if(!_hwStep) el.textContent='暂时无法播放逐笔示范';
   else if(stepIdx>=stepTotal) el.textContent=`✓ 全部 ${stepTotal} 笔完成啦`;
+  else if(stepAnimating) el.textContent=`正在示范第 ${stepIdx+1} 笔 / 共 ${stepTotal} 笔`;
   else el.textContent=`第 ${stepIdx+1} 笔 / 共 ${stepTotal} 笔`;
 }
 
-function stepNext(){
-  if(!_hwStep||stepIdx>=stepTotal) return;
-  _hwStep.animateStroke(stepIdx);
-  stepIdx++;
+async function stepNext(){
+  if(!_hwStep||stepAnimating||stepIdx>=stepTotal) return;
+  const writer=_hwStep;
+  // Hanzi Writer 会取消重叠的动画，等当前笔完整画完再接受下一笔。
+  stepAnimating=true;
   updateStepLabel();
-  if(stepIdx>=stepTotal) tone(660,.2);
+  try{
+    const result=await writer.animateStroke(stepIdx);
+    if(_hwStep!==writer || !result || result.canceled) return;
+    stepIdx++;
+    if(stepIdx===stepTotal) tone(660,.2);
+  }catch(e){
+    if(_hwStep===writer) showToast('这笔暂时无法播放，请重试。');
+  }finally{
+    if(_hwStep===writer){
+      stepAnimating=false;
+      updateStepLabel();
+    }
+  }
 }
 
 function stepReset(){
@@ -2964,13 +3230,14 @@ function initStrokeCanvas(){
 //  Init
 // ─────────────────────────────────────────────────
 document.getElementById('charSearch').addEventListener('submit', searchCharacter);
+initWritePicker();
 renderHome();
 function openFromAnchor(){
   const anchor=location.hash.toLowerCase();
   if(anchor==='#stroke'||anchor==='#pgstroke') startStroke(true);
   else if(anchor==='#write'||anchor==='#handwrite') startWriteFromAnchor();
   else if(anchor==='#radical'||anchor==='#pgradical') startRadicals(true);
-  else { closeModal(); renderHome(); show('pgHome'); }
+  else { closeModal(); renderHome(); showHomeTab('levelTab'); show('pgHome'); }
 }
 window.addEventListener('hashchange',openFromAnchor);
 openFromAnchor();
